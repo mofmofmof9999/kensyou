@@ -1,1 +1,1 @@
-# kensyou
+# kensho-techo
