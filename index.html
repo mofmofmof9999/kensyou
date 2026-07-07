@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>懸賞てちょう</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --accent:#E8788A; --accent-deep:#C4536B; --accent-soft:#FDE8EC;
+    --bg:#FFF7F4; --card:#FFFFFF; --ink:#4A3B3E; --sub:#9B8A8E;
+    --line:#F0DFE2; --ok:#6BB08A; --warn:#E8A04C; --danger:#D96060;
+  }
+  [data-theme="mint"]{ --accent:#5FB89A; --accent-deep:#3E8F74; --accent-soft:#E2F5EE; --bg:#F4FBF8; --ink:#3B4A44; --sub:#8AA096; --line:#DDEEE6; }
+  [data-theme="lavender"]{ --accent:#9B85CF; --accent-deep:#7A63B3; --accent-soft:#EFEAFA; --bg:#F9F7FE; --ink:#443E52; --sub:#948CA8; --line:#E6DFF3; }
+  [data-theme="sky"]{ --accent:#5FA3D0; --accent-deep:#3F7FAC; --accent-soft:#E4F1FA; --bg:#F5FAFD; --ink:#3B4650; --sub:#8A9AA6; --line:#DCEAF3; }
+  [data-theme="lemon"]{ --accent:#D9A93E; --accent-deep:#B08420; --accent-soft:#FBF2D9; --bg:#FEFBF2; --ink:#4E4736; --sub:#A69B82; --line:#F0E6CC; }
+
+  *{ margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body{
+    font-family:'Zen Maru Gothic',-apple-system,'Hiragino Kaku Gothic ProN',sans-serif;
+    background:var(--bg); color:var(--ink); font-size:15px; line-height:1.6;
+    padding-bottom:90px; min-height:100vh;
+  }
+  #bgLayer{ position:fixed; inset:0; z-index:-1; background-size:cover; background-position:center; opacity:.22; pointer-events:none; }
+
+  /* ===== ヘッダー ===== */
+  header{
+    position:sticky; top:0; z-index:20; background:var(--bg);
+    padding:14px 16px 0; border-bottom:1px solid var(--line);
+  }
+  .head-row{ display:flex; align-items:center; justify-content:space-between; }
+  h1{ font-size:20px; font-weight:900; letter-spacing:.04em; display:flex; align-items:center; gap:8px; }
+  h1 .mark{
+    width:30px; height:30px; border-radius:50%; border:2px dashed var(--accent);
+    display:inline-flex; align-items:center; justify-content:center; font-size:15px;
+    color:var(--accent-deep); background:var(--accent-soft); transform:rotate(-8deg);
+  }
+  .icon-btn{
+    border:none; background:var(--accent-soft); color:var(--accent-deep);
+    width:38px; height:38px; border-radius:50%; font-size:17px; cursor:pointer;
+  }
+  .tabs{ display:flex; gap:4px; margin-top:10px; }
+  .tab{
+    flex:1; border:none; background:transparent; color:var(--sub);
+    font-family:inherit; font-weight:700; font-size:15px; padding:9px 0 11px;
+    border-bottom:3px solid transparent; cursor:pointer;
+  }
+  .tab.active{ color:var(--accent-deep); border-bottom-color:var(--accent); }
+
+  main{ padding:14px 14px 0; max-width:640px; margin:0 auto; }
+
+  /* ===== 締切間近バナー ===== */
+  .soon-banner{
+    background:linear-gradient(135deg,var(--accent-soft),#fff);
+    border:1.5px solid var(--accent); border-radius:16px;
+    padding:10px 14px; margin-bottom:12px; font-size:13.5px; font-weight:700;
+    color:var(--accent-deep);
+  }
+  .soon-banner ul{ list-style:none; margin-top:4px; font-weight:500; color:var(--ink); }
+  .soon-banner li{ display:flex; justify-content:space-between; gap:8px; padding:2px 0; }
+  .soon-banner li b{ color:var(--danger); white-space:nowrap; }
+
+  /* ===== ソート・フィルタ ===== */
+  .toolbar{ display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+  .toolbar select{
+    font-family:inherit; font-size:13px; font-weight:700; color:var(--accent-deep);
+    border:1.5px solid var(--line); background:var(--card); border-radius:20px;
+    padding:6px 10px;
+  }
+  .chips{ display:flex; gap:6px; overflow-x:auto; padding-bottom:10px; scrollbar-width:none; }
+  .chips::-webkit-scrollbar{ display:none; }
+  .chip{
+    flex-shrink:0; border:1.5px solid var(--line); background:var(--card); color:var(--sub);
+    font-family:inherit; font-size:12.5px; font-weight:700; padding:5px 12px;
+    border-radius:20px; cursor:pointer;
+  }
+  .chip.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+
+  /* ===== 懸賞カード ===== */
+  .card{
+    background:var(--card); border:1.5px solid var(--line); border-radius:18px;
+    padding:14px 14px 12px; margin-bottom:12px; position:relative;
+    display:grid; grid-template-columns:1fr 66px; gap:8px;
+    transition:box-shadow .3s;
+  }
+  .card.expired{ opacity:.55; }
+  .card.flash{ box-shadow:0 0 0 3px var(--accent); }
+  .card .title{ font-size:16px; font-weight:900; padding-right:4px; }
+  .card .prize{ font-size:13px; color:var(--sub); margin-top:1px; }
+  .badges{ display:flex; flex-wrap:wrap; gap:4px; margin-top:7px; }
+  .badge{
+    font-size:11px; font-weight:700; padding:2px 8px; border-radius:10px;
+    background:var(--accent-soft); color:var(--accent-deep);
+  }
+  .badge.gray{ background:#F1EDEE; color:var(--sub); }
+  .cond{ font-size:12.5px; margin-top:7px; background:var(--bg); border-radius:10px; padding:6px 9px; }
+  .memo-line{ font-size:12px; color:var(--sub); margin-top:5px; white-space:pre-wrap; }
+
+  /* 消印風カウントダウン（右上） */
+  .stamp{
+    grid-column:2; grid-row:1 / span 3; justify-self:end;
+    width:64px; height:64px; border-radius:50%;
+    border:2px dashed var(--accent); color:var(--accent-deep);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    font-weight:900; transform:rotate(7deg); background:var(--card);
+  }
+  .stamp .d{ font-size:19px; line-height:1; }
+  .stamp .l{ font-size:9.5px; font-weight:700; margin-top:2px; letter-spacing:.05em; }
+  .stamp.warn{ border-color:var(--warn); color:var(--warn); }
+  .stamp.danger{ border-color:var(--danger); color:var(--danger); background:#FDF0F0; }
+  .stamp.done{ border-color:#C9C0C2; color:#B3A8AB; }
+
+  .ticket-row{
+    display:flex; align-items:center; gap:8px; margin-top:8px;
+    background:var(--accent-soft); border-radius:12px; padding:5px 10px; width:fit-content;
+  }
+  .ticket-row span{ font-size:12.5px; font-weight:700; color:var(--accent-deep); }
+  .ticket-row button{
+    width:26px; height:26px; border-radius:50%; border:none; background:#fff;
+    color:var(--accent-deep); font-size:15px; font-weight:900; cursor:pointer;
+  }
+  .card-actions{
+    grid-column:1 / -1; display:flex; gap:6px; margin-top:10px;
+    border-top:1px dashed var(--line); padding-top:9px;
+  }
+  .card-actions button, .card-actions a{
+    flex:1; border:none; background:var(--bg); color:var(--ink); text-decoration:none;
+    font-family:inherit; font-size:12px; font-weight:700; padding:7px 0;
+    border-radius:10px; cursor:pointer; text-align:center;
+  }
+  .card-actions .applied-btn.on{ background:var(--ok); color:#fff; }
+
+  .empty{
+    text-align:center; color:var(--sub); padding:44px 20px; font-size:14px;
+  }
+  .empty .big{ font-size:38px; display:block; margin-bottom:8px; }
+
+  /* ===== 買い物リスト ===== */
+  .shop-add{ display:flex; gap:8px; margin-bottom:12px; }
+  .shop-add input{
+    flex:1; font-family:inherit; font-size:15px; padding:10px 14px;
+    border:1.5px solid var(--line); border-radius:14px; background:var(--card); color:var(--ink);
+  }
+  .shop-add button{
+    border:none; background:var(--accent); color:#fff; font-family:inherit;
+    font-weight:900; font-size:14px; padding:0 18px; border-radius:14px; cursor:pointer;
+  }
+  .shop-head{ display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; }
+  .shop-head .count{ font-size:12.5px; color:var(--sub); font-weight:700; }
+  .trash-btn{
+    border:none; background:#F1EDEE; color:var(--sub); font-family:inherit;
+    font-size:12.5px; font-weight:700; padding:7px 12px; border-radius:12px; cursor:pointer;
+  }
+  .trash-btn.ready{ background:var(--danger); color:#fff; }
+  .shop-item{
+    background:var(--card); border:1.5px solid var(--line); border-radius:14px;
+    padding:10px 12px; margin-bottom:8px; display:flex; align-items:flex-start; gap:10px;
+  }
+  .shop-item input[type=checkbox]{
+    width:22px; height:22px; margin-top:2px; accent-color:var(--accent); flex-shrink:0;
+  }
+  .shop-item .txt{ flex:1; font-size:14px; }
+  .shop-item.checked .txt{ text-decoration:line-through; color:var(--sub); }
+  .shop-link{
+    border:none; background:var(--accent-soft); color:var(--accent-deep);
+    font-family:inherit; font-size:11px; font-weight:700; padding:4px 9px;
+    border-radius:10px; cursor:pointer; flex-shrink:0; margin-top:2px;
+  }
+
+  .drag-handle{
+    touch-action:none; cursor:grab; user-select:none; -webkit-user-select:none;
+    color:var(--sub); font-size:17px; line-height:1; padding:5px 2px 5px 0;
+    flex-shrink:0; margin-top:1px;
+  }
+  .shop-item.dragging{
+    opacity:.75; border-color:var(--accent);
+    box-shadow:0 6px 14px rgba(0,0,0,.16); position:relative; z-index:5;
+  }
+
+  /* ===== 当選履歴 ===== */
+  .wins-hero{
+    background:linear-gradient(135deg,var(--accent-soft),var(--card));
+    border:1.5px solid var(--accent); border-radius:18px;
+    padding:16px; text-align:center; margin-bottom:12px;
+  }
+  .wins-hero .num{ font-size:34px; font-weight:900; color:var(--accent-deep); line-height:1.2; }
+  .wins-hero .cap{ font-size:12.5px; font-weight:700; color:var(--sub); }
+  .win-add-btn{
+    width:100%; border:1.5px dashed var(--accent); background:var(--card);
+    color:var(--accent-deep); font-family:inherit; font-size:13.5px; font-weight:700;
+    padding:11px 0; border-radius:14px; cursor:pointer; margin-bottom:14px;
+  }
+  .win-year{
+    font-size:14px; font-weight:900; color:var(--accent-deep);
+    margin:14px 2px 8px; display:flex; align-items:center; gap:8px;
+  }
+  .win-year::after{ content:''; flex:1; border-top:1.5px dashed var(--line); }
+  .win-entry{
+    background:var(--card); border:1.5px solid var(--line); border-radius:14px;
+    padding:11px 13px; margin-bottom:8px; display:flex; gap:10px; cursor:pointer;
+  }
+  .win-entry .medal{ font-size:20px; }
+  .win-entry .date{ font-size:11.5px; color:var(--sub); font-weight:700; }
+  .win-entry .wname{ font-size:14.5px; font-weight:900; }
+  .win-entry .witem{ font-size:13px; color:var(--accent-deep); font-weight:700; }
+  .win-entry .wmemo{ font-size:12px; color:var(--sub); white-space:pre-wrap; }
+
+  /* ===== FAB ===== */
+  .fab{
+    position:fixed; right:18px; bottom:24px; z-index:25;
+    width:58px; height:58px; border-radius:50%; border:none;
+    background:var(--accent); color:#fff; font-size:28px; cursor:pointer;
+    box-shadow:0 6px 16px rgba(0,0,0,.18);
+  }
+
+  /* ===== モーダル共通 ===== */
+  .overlay{
+    position:fixed; inset:0; background:rgba(60,40,45,.35); z-index:40;
+    display:none; align-items:flex-end; justify-content:center;
+  }
+  .overlay.show{ display:flex; }
+  .sheet{
+    background:var(--bg); width:100%; max-width:640px; max-height:92vh;
+    border-radius:22px 22px 0 0; padding:18px 18px 30px; overflow-y:auto;
+  }
+  .sheet h2{ font-size:17px; font-weight:900; margin-bottom:14px; display:flex; justify-content:space-between; align-items:center; }
+  .sheet h2 .close{ border:none; background:none; font-size:22px; color:var(--sub); cursor:pointer; }
+  .field{ margin-bottom:13px; }
+  .field label{ display:block; font-size:12.5px; font-weight:700; color:var(--accent-deep); margin-bottom:4px; }
+  .field input[type=text], .field input[type=url], .field input[type=date],
+  .field select, .field textarea{
+    width:100%; font-family:inherit; font-size:15px; padding:10px 12px;
+    border:1.5px solid var(--line); border-radius:12px; background:var(--card); color:var(--ink);
+  }
+  .field textarea{ min-height:64px; resize:vertical; }
+  .seg{ display:flex; gap:6px; }
+  .seg button{
+    flex:1; font-family:inherit; font-size:13.5px; font-weight:700; padding:9px 0;
+    border:1.5px solid var(--line); background:var(--card); color:var(--sub);
+    border-radius:12px; cursor:pointer;
+  }
+  .seg button.on{ background:var(--accent); border-color:var(--accent); color:#fff; }
+  .toggle-row{ display:flex; align-items:center; justify-content:space-between; }
+  .toggle-row .sw{ width:26px; height:26px; accent-color:var(--accent); }
+  .subfields{ margin-top:8px; padding:10px; background:var(--accent-soft); border-radius:12px; }
+  .subfields .field:last-child{ margin-bottom:0; }
+  .row2{ display:flex; gap:8px; }
+  .row2 > *{ flex:1; }
+  .save-btn{
+    width:100%; border:none; background:var(--accent); color:#fff; font-family:inherit;
+    font-size:16px; font-weight:900; padding:14px 0; border-radius:16px; cursor:pointer; margin-top:6px;
+  }
+  .del-btn{
+    width:100%; border:none; background:none; color:var(--danger); font-family:inherit;
+    font-size:13px; font-weight:700; padding:12px 0; cursor:pointer;
+  }
+
+  /* 設定 */
+  .theme-grid{ display:flex; gap:10px; flex-wrap:wrap; }
+  .theme-dot{
+    width:46px; height:46px; border-radius:50%; cursor:pointer;
+    border:3px solid transparent; display:flex; align-items:center; justify-content:center;
+    font-size:11px; font-weight:900; color:#fff;
+  }
+  .theme-dot.on{ border-color:var(--ink); }
+  .settings-sec{ margin-bottom:20px; }
+  .settings-sec h3{ font-size:13.5px; font-weight:900; color:var(--accent-deep); margin-bottom:8px; }
+  .settings-sec .note{ font-size:12px; color:var(--sub); margin-top:6px; }
+  .mini-btns{ display:flex; gap:8px; }
+  .mini-btns button, .mini-btns label{
+    flex:1; border:1.5px solid var(--line); background:var(--card); color:var(--ink);
+    font-family:inherit; font-size:13px; font-weight:700; padding:10px 0;
+    border-radius:12px; cursor:pointer; text-align:center;
+  }
+  #backupArea{ width:100%; min-height:90px; font-size:11px; margin-top:8px;
+    border:1.5px solid var(--line); border-radius:12px; padding:8px; font-family:monospace; }
+  .hidden{ display:none !important; }
+
+  @media (prefers-reduced-motion: reduce){ *{ transition:none !important; } }
+</style>
+</head>
+<body data-theme="sakura">
+<div id="bgLayer"></div>
+
+<header>
+  <div class="head-row">
+    <h1><span class="mark">〶</span>懸賞てちょう</h1>
+    <button class="icon-btn" onclick="openSettings()" aria-label="設定">⚙</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" id="tabK" onclick="switchTab('kensho')">🎁 懸賞</button>
+    <button class="tab" id="tabS" onclick="switchTab('shop')">🛒 買い物</button>
+    <button class="tab" id="tabW" onclick="switchTab('wins')">🏆 当選履歴</button>
+  </div>
+</header>
+
+<main>
+  <!-- 懸賞ビュー -->
+  <section id="viewKensho">
+    <div id="soonBanner"></div>
+    <div class="toolbar">
+      <select id="sortSel" onchange="renderKensho()">
+        <option value="deadline">締切が近い順</option>
+        <option value="new">新着順</option>
+      </select>
+    </div>
+    <div class="chips" id="filterChips"></div>
+    <div id="kenshoList"></div>
+  </section>
+
+  <!-- 買い物ビュー -->
+  <section id="viewShop" class="hidden">
+    <div class="shop-add">
+      <input type="text" id="shopInput" placeholder="買うものを入力…" onkeydown="if(event.key==='Enter')addShopItem()">
+      <button onclick="addShopItem()">追加</button>
+    </div>
+    <div class="shop-head">
+      <span class="count" id="shopCount"></span>
+      <button class="trash-btn" id="trashBtn" onclick="deleteChecked()">🗑 チェック済みを削除</button>
+    </div>
+    <div id="shopList"></div>
+  </section>
+
+  <!-- 当選履歴ビュー -->
+  <section id="viewWins" class="hidden">
+    <div class="wins-hero" id="winsHero"></div>
+    <button class="win-add-btn" onclick="openWinForm()">＋ 当選を記録する（過去の分もOK）</button>
+    <div id="winsList"></div>
+  </section>
+</main>
+
+<button class="fab" id="fab" onclick="openForm()" aria-label="懸賞を追加">＋</button>
+
+<!-- 当選記録フォーム -->
+<div class="overlay" id="winOverlay">
+  <div class="sheet">
+    <h2><span id="winFormTitle">🎉 当選を記録</span><button class="close" onclick="closeWinForm()">✕</button></h2>
+    <div class="field"><label>懸賞名 *</label>
+      <input type="text" id="wName" placeholder="例：雪印 冬のプレゼントキャンペーン"></div>
+    <div class="field"><label>当たったもの</label>
+      <input type="text" id="wItem" placeholder="例：QUOカード5,000円分"></div>
+    <div class="field"><label>当選日（届いた日・わかった日）</label>
+      <input type="date" id="wDate"></div>
+    <div class="field"><label>メモ</label>
+      <textarea id="wMemo" placeholder="嬉しかったこと、何口出したか、など"></textarea></div>
+    <div class="field hidden" id="wRemoveRow">
+      <div class="toggle-row"><label>この懸賞を懸賞リストから消す</label>
+        <input type="checkbox" class="sw" id="wRemove" checked></div>
+    </div>
+    <button class="save-btn" onclick="saveWin()">保存する</button>
+    <button class="del-btn hidden" id="wDelBtn" onclick="deleteWin()">この記録を削除する</button>
+  </div>
+</div>
+
+<!-- 入力フォーム -->
+<div class="overlay" id="formOverlay">
+  <div class="sheet">
+    <h2><span id="formTitle">懸賞を追加</span><button class="close" onclick="closeForm()">✕</button></h2>
+
+    <div class="field"><label>懸賞名 *</label>
+      <input type="text" id="fName" placeholder="例：雪印 冬のプレゼントキャンペーン"></div>
+
+    <div class="field"><label>賞品</label>
+      <input type="text" id="fPrize" placeholder="例：QUOカード5,000円分（100名）"></div>
+
+    <div class="field"><label>応募媒体</label>
+      <div class="seg" id="fMedia">
+        <button data-v="郵送">郵送</button>
+        <button data-v="WEB">WEB</button>
+        <button data-v="郵送・WEB">どちらも</button>
+      </div></div>
+
+    <div class="row2">
+      <div class="field"><label>応募締切</label><input type="date" id="fDeadline"></div>
+      <div class="field" id="postmarkField"><label>郵送の締切種別</label>
+        <select id="fPostmark">
+          <option value="">−</option>
+          <option value="当日消印有効">当日消印有効</option>
+          <option value="必着">必着</option>
+        </select></div>
+    </div>
+
+    <div class="field"><label>タイプ</label>
+      <div class="seg" id="fType">
+        <button data-v="オープン">オープン</button>
+        <button data-v="クローズド">クローズド</button>
+      </div></div>
+
+    <div class="field"><label>応募条件（対象商品など）</label>
+      <textarea id="fCond" placeholder="例：〇〇ストアで取り扱う雪印全商品を税込300円以上購入"></textarea></div>
+
+    <div class="field">
+      <div class="toggle-row"><label>レシート必要</label>
+        <input type="checkbox" class="sw" id="fReceipt" onchange="toggleSub('receiptSub',this.checked)"></div>
+      <div class="subfields hidden" id="receiptSub">
+        <div class="row2">
+          <div class="field"><label>レシート有効期間（開始）</label><input type="date" id="fReceiptFrom"></div>
+          <div class="field"><label>（終了）</label><input type="date" id="fReceiptTo"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="toggle-row"><label>応募券あり</label>
+        <input type="checkbox" class="sw" id="fTicket" onchange="toggleSub('ticketSub',this.checked)"></div>
+      <div class="subfields hidden" id="ticketSub">
+        <div class="field"><label>いま持っている枚数</label>
+          <input type="text" id="fTicketCount" inputmode="numeric" placeholder="0"></div>
+      </div>
+    </div>
+
+    <div class="field"><label>キャンペーンサイトURL</label>
+      <input type="url" id="fUrl" placeholder="https://…"></div>
+
+    <div class="field"><label>メモ</label>
+      <textarea id="fMemo" placeholder="ハガキ何枚出したか、など自由に"></textarea></div>
+
+    <button class="save-btn" onclick="saveForm()">保存する</button>
+    <button class="del-btn hidden" id="delBtn" onclick="deleteKensho()">この懸賞を削除する</button>
+  </div>
+</div>
+
+<!-- 設定 -->
+<div class="overlay" id="settingsOverlay">
+  <div class="sheet">
+    <h2>設定<button class="close" onclick="closeSettings()">✕</button></h2>
+
+    <div class="settings-sec">
+      <h3>🎨 テーマカラー</h3>
+      <div class="theme-grid" id="themeGrid"></div>
+    </div>
+
+    <div class="settings-sec">
+      <h3>🖼 背景画像</h3>
+      <div class="mini-btns">
+        <label for="bgFile">画像を選ぶ</label>
+        <input type="file" id="bgFile" accept="image/*" class="hidden" onchange="setBgImage(this)">
+        <button onclick="clearBgImage()">背景を消す</button>
+      </div>
+      <p class="note">画像は自動で縮小して保存します（うすく表示されます）</p>
+    </div>
+
+    <div class="settings-sec">
+      <h3>💾 バックアップ</h3>
+      <div class="mini-btns">
+        <button onclick="exportData()">書き出す</button>
+        <button onclick="importData()">読み込む</button>
+      </div>
+      <textarea id="backupArea" placeholder="「書き出す」を押すとここにデータが出ます。機種変更のときは、このテキストを新しいスマホに貼り付けて「読み込む」を押してください。"></textarea>
+      <p class="note">データはこのスマホのブラウザの中だけに保存されています。ときどき書き出してメモアプリなどに控えておくと安心です。</p>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ========== データ ========== */
+const STORE_KEY = 'kensho_techo_v1';
+let db = { sweeps: [], shop: [], wins: [], settings: { theme: 'sakura', bg: '' } };
+try {
+  const raw = localStorage.getItem(STORE_KEY);
+  if (raw) db = Object.assign(db, JSON.parse(raw));
+} catch (e) { console.warn('load failed', e); }
+
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(db)); }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+/* ========== テーマ・背景 ========== */
+const THEMES = [
+  { id:'sakura',   label:'さくら',   color:'#E8788A' },
+  { id:'mint',     label:'ミント',   color:'#5FB89A' },
+  { id:'lavender', label:'ラベンダー', color:'#9B85CF' },
+  { id:'sky',      label:'そら',     color:'#5FA3D0' },
+  { id:'lemon',    label:'レモン',   color:'#D9A93E' },
+];
+function applySettings() {
+  document.body.dataset.theme = db.settings.theme || 'sakura';
+  document.getElementById('bgLayer').style.backgroundImage =
+    db.settings.bg ? 'url(' + db.settings.bg + ')' : 'none';
+}
+function renderThemeGrid() {
+  document.getElementById('themeGrid').innerHTML = THEMES.map(t =>
+    `<div class="theme-dot ${db.settings.theme===t.id?'on':''}" style="background:${t.color}"
+      onclick="setTheme('${t.id}')">${t.label.slice(0,2)}</div>`).join('');
+}
+function setTheme(id) { db.settings.theme = id; save(); applySettings(); renderThemeGrid(); }
+function setBgImage(input) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    const max = 900, scale = Math.min(1, max / Math.max(img.width, img.height));
+    const cv = document.createElement('canvas');
+    cv.width = Math.round(img.width * scale); cv.height = Math.round(img.height * scale);
+    cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height);
+    try {
+      db.settings.bg = cv.toDataURL('image/jpeg', 0.7);
+      save(); applySettings();
+    } catch (e) { alert('画像の保存に失敗しました。別の画像で試してみてください。'); }
+  };
+  img.src = URL.createObjectURL(file);
+  input.value = '';
+}
+function clearBgImage() { db.settings.bg = ''; save(); applySettings(); }
+
+/* ========== タブ ========== */
+function switchTab(t) {
+  const map = { kensho: ['viewKensho','tabK'], shop: ['viewShop','tabS'], wins: ['viewWins','tabW'] };
+  for (const key in map) {
+    document.getElementById(map[key][0]).classList.toggle('hidden', key !== t);
+    document.getElementById(map[key][1]).classList.toggle('active', key === t);
+  }
+  document.getElementById('fab').style.display = t === 'kensho' ? 'block' : 'none';
+}
+
+/* ========== 日付ユーティリティ ========== */
+function today0() { const d = new Date(); d.setHours(0,0,0,0); return d; }
+function daysLeft(dateStr) {
+  if (!dateStr) return null;
+  const d = new Date(dateStr + 'T00:00:00');
+  return Math.round((d - today0()) / 86400000);
+}
+function fmtDate(dateStr) {
+  if (!dateStr) return '';
+  const d = new Date(dateStr + 'T00:00:00');
+  const w = ['日','月','火','水','木','金','土'][d.getDay()];
+  return `${d.getMonth()+1}/${d.getDate()}(${w})`;
+}
+
+/* ========== フィルタ ========== */
+const FILTERS = [
+  { id:'receipt', label:'レシートあり',   fn: s => s.receipt },
+  { id:'month',   label:'締切1ヶ月以内', fn: s => { const d = daysLeft(s.deadline); return d !== null && d >= 0 && d <= 31; } },
+  { id:'web',     label:'WEB応募可',     fn: s => (s.media||'').includes('WEB') },
+  { id:'open',    label:'オープン',       fn: s => s.type === 'オープン' },
+  { id:'closed',  label:'クローズド',     fn: s => s.type === 'クローズド' },
+  { id:'hideApplied', label:'応募済みを隠す', fn: s => !s.applied },
+];
+let activeFilters = new Set();
+function renderChips() {
+  document.getElementById('filterChips').innerHTML = FILTERS.map(f =>
+    `<button class="chip ${activeFilters.has(f.id)?'on':''}" onclick="toggleFilter('${f.id}')">${f.label}</button>`).join('');
+}
+function toggleFilter(id) {
+  activeFilters.has(id) ? activeFilters.delete(id) : activeFilters.add(id);
+  renderChips(); renderKensho();
+}
+
+/* ========== 懸賞リスト描画 ========== */
+function renderSoonBanner() {
+  const soon = db.sweeps.filter(s => {
+    const d = daysLeft(s.deadline);
+    return !s.applied && d !== null && d >= 0 && d <= 7;
+  }).sort((a,b) => daysLeft(a.deadline) - daysLeft(b.deadline));
+  const el = document.getElementById('soonBanner');
+  if (!soon.length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="soon-banner">⏰ 締切が近い懸賞が ${soon.length} 件！
+    <ul>${soon.slice(0,4).map(s => {
+      const d = daysLeft(s.deadline);
+      return `<li><span>${esc(s.name)}</span><b>${d===0?'今日まで！':'あと'+d+'日'}</b></li>`;
+    }).join('')}</ul></div>`;
+}
+
+function renderKensho() {
+  renderSoonBanner();
+  let list = db.sweeps.slice();
+  for (const f of FILTERS) if (activeFilters.has(f.id)) list = list.filter(f.fn);
+
+  const sort = document.getElementById('sortSel').value;
+  if (sort === 'new') list.sort((a,b) => b.createdAt - a.createdAt);
+  else list.sort((a,b) => {
+    const da = daysLeft(a.deadline), dbb = daysLeft(b.deadline);
+    if (da === null && dbb === null) return b.createdAt - a.createdAt;
+    if (da === null) return 1; if (dbb === null) return -1;
+    const ea = da < 0, eb = dbb < 0;          // 期限切れは後ろへ
+    if (ea !== eb) return ea ? 1 : -1;
+    return da - dbb;
+  });
+
+  const wrap = document.getElementById('kenshoList');
+  if (!list.length) {
+    wrap.innerHTML = `<div class="empty"><span class="big">📮</span>${
+      db.sweeps.length ? 'この条件の懸賞はありません' : '右下の「＋」から<br>最初の懸賞を登録しましょう'}</div>`;
+    return;
+  }
+  wrap.innerHTML = list.map(cardHtml).join('');
+}
+
+function stampHtml(s) {
+  const d = daysLeft(s.deadline);
+  if (d === null) return `<div class="stamp done"><span class="d">−</span><span class="l">締切未定</span></div>`;
+  if (d < 0)      return `<div class="stamp done"><span class="l">締切</span><span class="d">済</span></div>`;
+  const cls = d <= 3 ? 'danger' : d <= 7 ? 'warn' : '';
+  if (d === 0)    return `<div class="stamp danger"><span class="l">締切</span><span class="d">今日</span></div>`;
+  return `<div class="stamp ${cls}"><span class="l">あと</span><span class="d">${d}</span><span class="l">日</span></div>`;
+}
+
+function cardHtml(s) {
+  const d = daysLeft(s.deadline);
+  const badges = [];
+  if (s.media) badges.push(`<span class="badge">${esc(s.media)}</span>`);
+  if (s.type) badges.push(`<span class="badge">${esc(s.type)}</span>`);
+  if (s.postmark) badges.push(`<span class="badge gray">${esc(s.postmark)}</span>`);
+  if (s.receipt) {
+    let r = '🧾レシート';
+    if (s.receiptFrom || s.receiptTo) r += `：${fmtDate(s.receiptFrom)}〜${fmtDate(s.receiptTo)}`;
+    badges.push(`<span class="badge">${esc(r)}</span>`);
+  }
+  if (s.deadline) badges.push(`<span class="badge gray">締切 ${fmtDate(s.deadline)}</span>`);
+
+  return `<div class="card ${d !== null && d < 0 ? 'expired' : ''}" id="card-${s.id}">
+    <div>
+      <div class="title">${esc(s.name)}</div>
+      ${s.prize ? `<div class="prize">🎁 ${esc(s.prize)}</div>` : ''}
+      <div class="badges">${badges.join('')}</div>
+      ${s.cond ? `<div class="cond">${esc(s.cond)}</div>` : ''}
+      ${s.ticket ? `<div class="ticket-row"><span>応募券</span>
+        <button onclick="changeTicket('${s.id}',-1)">−</button>
+        <span>${s.ticketCount || 0} 枚</span>
+        <button onclick="changeTicket('${s.id}',1)">＋</button></div>` : ''}
+      ${s.memo ? `<div class="memo-line">✎ ${esc(s.memo)}</div>` : ''}
+    </div>
+    ${stampHtml(s)}
+    <div class="card-actions">
+      <button class="applied-btn ${s.applied?'on':''}" onclick="toggleApplied('${s.id}')">${s.applied?'✓ 応募済み':'応募したら✓'}</button>
+      ${s.applied ? `<button onclick="openWinForm(null,'${s.id}')">🎉 当選!</button>` : `<button onclick="toShopping('${s.id}')">🛒 買い物へ</button>`}
+      ${s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">🔗 サイト</a>` : ''}
+      <button onclick="openForm('${s.id}')">✎ 編集</button>
+    </div>
+  </div>`;
+}
+
+function toggleApplied(id) {
+  const s = db.sweeps.find(x => x.id === id); if (!s) return;
+  s.applied = !s.applied; save(); renderKensho();
+}
+function changeTicket(id, diff) {
+  const s = db.sweeps.find(x => x.id === id); if (!s) return;
+  s.ticketCount = Math.max(0, (parseInt(s.ticketCount) || 0) + diff);
+  save(); renderKensho();
+}
+
+/* ========== フォーム ========== */
+let editingId = null;
+function segInit(elId) {
+  document.querySelectorAll('#' + elId + ' button').forEach(b => {
+    b.onclick = () => {
+      const on = b.classList.contains('on');
+      document.querySelectorAll('#' + elId + ' button').forEach(x => x.classList.remove('on'));
+      if (!on) b.classList.add('on');
+      if (elId === 'fMedia') updatePostmarkVisibility();
+    };
+  });
+}
+function segValue(elId) {
+  const on = document.querySelector('#' + elId + ' button.on');
+  return on ? on.dataset.v : '';
+}
+function segSet(elId, v) {
+  document.querySelectorAll('#' + elId + ' button').forEach(b =>
+    b.classList.toggle('on', b.dataset.v === v));
+}
+function updatePostmarkVisibility() {
+  const m = segValue('fMedia');
+  document.getElementById('postmarkField').style.visibility =
+    m.includes('郵送') || m === '' ? 'visible' : 'hidden';
+}
+function toggleSub(id, show) { document.getElementById(id).classList.toggle('hidden', !show); }
+
+function openForm(id) {
+  editingId = id || null;
+  const s = id ? db.sweeps.find(x => x.id === id) : null;
+  document.getElementById('formTitle').textContent = s ? '懸賞を編集' : '懸賞を追加';
+  document.getElementById('delBtn').classList.toggle('hidden', !s);
+  document.getElementById('fName').value = s ? s.name : '';
+  document.getElementById('fPrize').value = s ? s.prize || '' : '';
+  segSet('fMedia', s ? s.media || '' : '');
+  document.getElementById('fDeadline').value = s ? s.deadline || '' : '';
+  document.getElementById('fPostmark').value = s ? s.postmark || '' : '';
+  segSet('fType', s ? s.type || '' : '');
+  document.getElementById('fCond').value = s ? s.cond || '' : '';
+  document.getElementById('fReceipt').checked = s ? !!s.receipt : false;
+  toggleSub('receiptSub', s ? !!s.receipt : false);
+  document.getElementById('fReceiptFrom').value = s ? s.receiptFrom || '' : '';
+  document.getElementById('fReceiptTo').value = s ? s.receiptTo || '' : '';
+  document.getElementById('fTicket').checked = s ? !!s.ticket : false;
+  toggleSub('ticketSub', s ? !!s.ticket : false);
+  document.getElementById('fTicketCount').value = s ? s.ticketCount || 0 : '';
+  document.getElementById('fUrl').value = s ? s.url || '' : '';
+  document.getElementById('fMemo').value = s ? s.memo || '' : '';
+  updatePostmarkVisibility();
+  document.getElementById('formOverlay').classList.add('show');
+}
+function closeForm() { document.getElementById('formOverlay').classList.remove('show'); }
+
+function saveForm() {
+  const name = document.getElementById('fName').value.trim();
+  if (!name) { alert('懸賞名を入力してください'); return; }
+  const data = {
+    name,
+    prize: document.getElementById('fPrize').value.trim(),
+    media: segValue('fMedia'),
+    deadline: document.getElementById('fDeadline').value,
+    postmark: document.getElementById('fPostmark').value,
+    type: segValue('fType'),
+    cond: document.getElementById('fCond').value.trim(),
+    receipt: document.getElementById('fReceipt').checked,
+    receiptFrom: document.getElementById('fReceiptFrom').value,
+    receiptTo: document.getElementById('fReceiptTo').value,
+    ticket: document.getElementById('fTicket').checked,
+    ticketCount: parseInt(document.getElementById('fTicketCount').value) || 0,
+    url: document.getElementById('fUrl').value.trim(),
+    memo: document.getElementById('fMemo').value.trim(),
+  };
+  if (editingId) {
+    const s = db.sweeps.find(x => x.id === editingId);
+    Object.assign(s, data);
+  } else {
+    db.sweeps.push(Object.assign({ id: uid(), applied: false, createdAt: Date.now() }, data));
+  }
+  save(); closeForm(); renderKensho();
+}
+function deleteKensho() {
+  if (!editingId) return;
+  if (!confirm('この懸賞を削除します。よろしいですか？')) return;
+  db.sweeps = db.sweeps.filter(x => x.id !== editingId);
+  db.shop.forEach(i => { if (i.sweepId === editingId) i.sweepId = null; });
+  save(); closeForm(); renderKensho();
+}
+
+/* ========== 買い物リスト ========== */
+function addShopItem() {
+  const input = document.getElementById('shopInput');
+  const t = input.value.trim();
+  if (!t) return;
+  db.shop.unshift({ id: uid(), text: t, checked: false, sweepId: null });
+  input.value = '';
+  save(); renderShop();
+}
+function toShopping(id) {
+  const s = db.sweeps.find(x => x.id === id); if (!s) return;
+  const text = (s.cond ? s.cond : '対象商品を購入') + '（' + s.name + '）';
+  db.shop.unshift({ id: uid(), text, checked: false, sweepId: id });
+  save(); renderShop();
+  switchTab('shop');
+}
+function toggleShopCheck(id) {
+  const i = db.shop.find(x => x.id === id); if (!i) return;
+  i.checked = !i.checked; save(); renderShop();
+}
+function deleteChecked() {
+  const n = db.shop.filter(i => i.checked).length;
+  if (!n) { alert('チェックが入っているものがありません'); return; }
+  db.shop = db.shop.filter(i => !i.checked);
+  save(); renderShop();
+}
+function jumpToSweep(id) {
+  if (!db.sweeps.find(x => x.id === id)) { alert('この懸賞はすでに削除されています'); return; }
+  switchTab('kensho');
+  activeFilters.clear(); renderChips(); renderKensho();
+  const el = document.getElementById('card-' + id);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.add('flash');
+    setTimeout(() => el.classList.remove('flash'), 1600);
+  }
+}
+function renderShop() {
+  const wrap = document.getElementById('shopList');
+  const checked = db.shop.filter(i => i.checked).length;
+  document.getElementById('shopCount').textContent =
+    db.shop.length ? `${db.shop.length} 件（チェック済み ${checked}）` : '';
+  document.getElementById('trashBtn').classList.toggle('ready', checked > 0);
+  if (!db.shop.length) {
+    wrap.innerHTML = `<div class="empty"><span class="big">🛒</span>買うものはまだありません<br>懸賞カードの「🛒 買い物へ」からも追加できます</div>`;
+    return;
+  }
+  wrap.innerHTML = db.shop.map(i => `
+    <div class="shop-item ${i.checked ? 'checked' : ''}" data-id="${i.id}">
+      <span class="drag-handle" aria-label="ドラッグで並び替え">⠿</span>
+      <input type="checkbox" ${i.checked ? 'checked' : ''} onchange="toggleShopCheck('${i.id}')">
+      <div class="txt">${esc(i.text)}</div>
+      ${i.sweepId ? `<button class="shop-link" onclick="jumpToSweep('${i.sweepId}')">懸賞を見る</button>` : ''}
+    </div>`).join('');
+}
+
+/* ========== 当選履歴 ========== */
+let winEditingId = null, winFromSweepId = null;
+function todayStr() {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0');
+}
+function openWinForm(winId, sweepId) {
+  winEditingId = winId || null;
+  winFromSweepId = sweepId || null;
+  const w = winId ? db.wins.find(x => x.id === winId) : null;
+  const s = sweepId ? db.sweeps.find(x => x.id === sweepId) : null;
+  document.getElementById('winFormTitle').textContent =
+    w ? '当選記録を編集' : '🎉 当選を記録';
+  document.getElementById('wName').value = w ? w.name : (s ? s.name : '');
+  document.getElementById('wItem').value = w ? w.item || '' : (s ? s.prize || '' : '');
+  document.getElementById('wDate').value = w ? w.date || '' : todayStr();
+  document.getElementById('wMemo').value = w ? w.memo || '' : '';
+  document.getElementById('wRemoveRow').classList.toggle('hidden', !s);
+  document.getElementById('wRemove').checked = true;
+  document.getElementById('wDelBtn').classList.toggle('hidden', !w);
+  document.getElementById('winOverlay').classList.add('show');
+}
+function closeWinForm() { document.getElementById('winOverlay').classList.remove('show'); }
+function saveWin() {
+  const name = document.getElementById('wName').value.trim();
+  if (!name) { alert('懸賞名を入力してください'); return; }
+  const data = {
+    name,
+    item: document.getElementById('wItem').value.trim(),
+    date: document.getElementById('wDate').value || todayStr(),
+    memo: document.getElementById('wMemo').value.trim(),
+  };
+  if (winEditingId) {
+    Object.assign(db.wins.find(x => x.id === winEditingId), data);
+  } else {
+    db.wins.push(Object.assign({ id: uid() }, data));
+    if (winFromSweepId && document.getElementById('wRemove').checked) {
+      db.sweeps = db.sweeps.filter(x => x.id !== winFromSweepId);
+      db.shop.forEach(i => { if (i.sweepId === winFromSweepId) i.sweepId = null; });
+    }
+  }
+  save(); closeWinForm(); renderKensho(); renderShop(); renderWins();
+  if (!winEditingId) switchTab('wins');
+}
+function deleteWin() {
+  if (!winEditingId) return;
+  if (!confirm('この当選記録を削除します。よろしいですか？')) return;
+  db.wins = db.wins.filter(x => x.id !== winEditingId);
+  save(); closeWinForm(); renderWins();
+}
+function renderWins() {
+  const hero = document.getElementById('winsHero');
+  const wrap = document.getElementById('winsList');
+  const total = db.wins.length;
+  const year = new Date().getFullYear();
+  const thisYear = db.wins.filter(w => (w.date || '').startsWith(year + '-')).length;
+  hero.innerHTML = `<div class="num">🏆 ${total} 件</div>
+    <div class="cap">これまでの当選${total ? `　✦　今年は ${thisYear} 件` : ''}</div>`;
+  if (!total) {
+    wrap.innerHTML = `<div class="empty"><span class="big">🍀</span>当選の記録はまだありません<br>過去の当選メモもここに集められます</div>`;
+    return;
+  }
+  const sorted = db.wins.slice().sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+  let html = '', curYear = '';
+  for (const w of sorted) {
+    const y = (w.date || '').slice(0, 4) || '日付なし';
+    if (y !== curYear) {
+      curYear = y;
+      const n = sorted.filter(x => ((x.date || '').slice(0, 4) || '日付なし') === y).length;
+      html += `<div class="win-year">${esc(y)}${y !== '日付なし' ? '年' : ''}（${n}件）</div>`;
+    }
+    html += `<div class="win-entry" onclick="openWinForm('${w.id}')">
+      <div class="medal">🎖</div>
+      <div>
+        <div class="date">${fmtDate(w.date)}</div>
+        <div class="wname">${esc(w.name)}</div>
+        ${w.item ? `<div class="witem">🎁 ${esc(w.item)}</div>` : ''}
+        ${w.memo ? `<div class="wmemo">${esc(w.memo)}</div>` : ''}
+      </div>
+    </div>`;
+  }
+  wrap.innerHTML = html;
+}
+
+/* ========== 設定・バックアップ ========== */
+function openSettings() { renderThemeGrid(); document.getElementById('settingsOverlay').classList.add('show'); }
+function closeSettings() { document.getElementById('settingsOverlay').classList.remove('show'); }
+function exportData() {
+  document.getElementById('backupArea').value = JSON.stringify(db);
+  alert('データを書き出しました。テキストを全部コピーして、メモアプリなどに保存してください。');
+}
+function importData() {
+  const t = document.getElementById('backupArea').value.trim();
+  if (!t) { alert('テキスト欄にバックアップデータを貼り付けてから押してください'); return; }
+  try {
+    const d = JSON.parse(t);
+    if (!Array.isArray(d.sweeps)) throw new Error('format');
+    if (!confirm('いまのデータを、貼り付けたデータで置き換えます。よろしいですか？')) return;
+    db = Object.assign({ sweeps: [], shop: [], wins: [], settings: { theme: 'sakura', bg: '' } }, d);
+    if (!Array.isArray(db.wins)) db.wins = [];
+    save(); applySettings(); renderChips(); renderKensho(); renderShop(); renderWins();
+    alert('読み込みました！');
+  } catch (e) { alert('データの形式が正しくないようです。書き出したテキストをそのまま貼り付けてください。'); }
+}
+
+/* ========== 買い物リストのドラッグ並び替え ========== */
+(function () {
+  const listEl = document.getElementById('shopList');
+  let dragEl = null;
+  listEl.addEventListener('pointerdown', e => {
+    const handle = e.target.closest('.drag-handle');
+    if (!handle) return;
+    e.preventDefault();
+    dragEl = handle.closest('.shop-item');
+    dragEl.classList.add('dragging');
+
+    const move = ev => {
+      ev.preventDefault();
+      const others = [...listEl.querySelectorAll('.shop-item:not(.dragging)')];
+      const after = others.find(el => {
+        const r = el.getBoundingClientRect();
+        return ev.clientY < r.top + r.height / 2;
+      });
+      if (after) listEl.insertBefore(dragEl, after);
+      else listEl.appendChild(dragEl);
+    };
+    const up = () => {
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', up);
+      document.removeEventListener('pointercancel', up);
+      if (!dragEl) return;
+      dragEl.classList.remove('dragging');
+      const order = [...listEl.querySelectorAll('.shop-item')].map(el => el.dataset.id);
+      db.shop.sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+      save(); renderShop();
+      dragEl = null;
+    };
+    document.addEventListener('pointermove', move);
+    document.addEventListener('pointerup', up);
+    document.addEventListener('pointercancel', up);
+  });
+})();
+
+/* 背面タップで閉じる */
+document.querySelectorAll('.overlay').forEach(o =>
+  o.addEventListener('click', e => { if (e.target === o) o.classList.remove('show'); }));
+
+/* ========== 初期化 ========== */
+segInit('fMedia'); segInit('fType');
+applySettings(); renderChips(); renderKensho(); renderShop(); renderWins();
+</script>
+</body>
+</html>
